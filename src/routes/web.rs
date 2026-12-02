@@ -1,8 +1,9 @@
-use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail};
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{monitors, registrations, sessions, status_pages, welcome};
+use crate::http::handlers::{email_verifications, monitors, registrations, sessions, status_pages, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -12,12 +13,25 @@ pub fn routes(route: &mut Router) {
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
         route.get("/register", registrations::create);
-        route.post("/register", registrations::store);
+        route
+            .post("/register", registrations::store)
+            .middleware(Throttle::per_hour(10).bucket("register"));
     });
 
     route.middleware(Authenticate).group(|route| {
         route.delete("/logout", sessions::destroy);
-        resource!(monitors);
+
+        route.get("/verify-email", email_verifications::create);
+        route
+            .post("/verify-email", email_verifications::store)
+            .middleware(Throttle::per_minute(6).bucket("verification-resend"));
+        route
+            .get("/verify-email/{id}/{hash}", email_verifications::show)
+            .middleware(Throttle::per_minute(6).bucket("verification-verify"));
+
+        route.middleware(RequireVerifiedEmail).group(|route| {
+            resource!(monitors);
+        });
     });
 
     route.fallback(async || laravel::abort(404));
