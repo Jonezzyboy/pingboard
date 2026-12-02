@@ -1,0 +1,18 @@
+services:
+    postgres:
+        image: postgres:17
+        ports:
+            - '5432:5432'
+        environment:
+            POSTGRES_DB: laravel
+            # Local only: matches the passwordless DATABASE_URL in .env.example
+            POSTGRES_HOST_AUTH_METHOD: trust
+        volumes:
+            - postgres:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD', 'pg_isready', '-U', 'postgres']
+            interval: 2s
+            retries: 15
+
+volumes:
+    postgres:
