@@ -1,8 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
-import laravel from '../../images/laravel.svg';
-import sky from '../../images/sky.webp';
+import { button } from '@/components/ui';
+import laravel from '@images/laravel.svg';
+import sky from '@images/sky.webp';
 
 interface Props {
     laravelVersion: string;
@@ -16,12 +17,21 @@ export default function Welcome({ laravelVersion }: Props) {
             <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-white text-[#706f6c]">
                 <Terrain />
 
-                <Link
-                    href="/monitors"
-                    className="relative rounded-md bg-white/80 px-5 py-2.5 text-sm font-medium text-zinc-900 shadow-sm backdrop-blur hover:bg-white"
-                >
-                    Open Pingboard
-                </Link>
+                <main className="relative isolate flex flex-col items-center gap-6 px-6 text-center">
+                    <div
+                        aria-hidden
+                        className="absolute -inset-x-10 -inset-y-12 -z-10 rounded-full bg-white/80 blur-2xl"
+                    />
+                    <div className="flex flex-col items-center gap-3">
+                        <h1 className="text-4xl font-semibold tracking-tight text-zinc-900 sm:text-5xl">Pingboard</h1>
+                        <p className="max-w-md text-base text-zinc-600">
+                            Uptime monitoring with response-time history, incident alerts and a public status page.
+                        </p>
+                    </div>
+                    <Link href="/monitors" className={button()}>
+                        Open Pingboard
+                    </Link>
+                </main>
 
                 <footer className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-4">
                     <img
@@ -33,7 +43,8 @@ export default function Welcome({ laravelVersion }: Props) {
                     <a
                         href={docs}
                         target="_blank"
-                        className="font-medium text-zinc-450 underline decoration-zinc-500/30 underline-offset-4 transition hover:decoration-zinc-500 text-[11px]"
+                        rel="noreferrer"
+                        className="font-medium text-xs text-zinc-500 underline decoration-zinc-500/30 underline-offset-4 transition-colors hover:decoration-zinc-500"
                     >
                         Documentation
                     </a>
@@ -52,7 +63,7 @@ function Terrain() {
         let stop: (() => void) | undefined;
         let cancelled = false;
 
-        import('../welcome/terrain')
+        import('@/welcome/terrain')
             .then(({ renderTerrain }) => renderTerrain(canvas.current!))
             .then((dispose) => {
                 if (cancelled) return dispose();

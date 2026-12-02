@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
+import { fileURLToPath } from 'node:url';
+
 export default defineConfig({
     lint: {
         ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],
@@ -28,6 +30,9 @@ export default defineConfig({
         tailwindcss(),
         wgslVitePlugin(),
     ]),
+    resolve: {
+        alias: { '@images': fileURLToPath(new URL('resources/images', import.meta.url)) },
+    },
     server: {
         host: 'localhost',
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.
