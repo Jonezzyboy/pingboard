@@ -13,6 +13,8 @@ pub struct Monitor {
     #[default]
     pub expected_status: i32,
     pub is_up: Option<bool>,
+    #[default]
+    pub paused: bool,
     pub last_checked_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,

@@ -16,6 +16,7 @@ async fn the_owner_is_emailed_when_a_monitor_goes_down(app: Application) -> lara
         MonitorStatusChanged {
             monitor_id: monitor.id,
             is_up: false,
+            cause: Some("Timed out after 10 seconds".into()),
         },
     )
     .await?;

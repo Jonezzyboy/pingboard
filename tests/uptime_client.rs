@@ -60,6 +60,6 @@ async fn checks_never_reach_internal_addresses(_app: Application) {
         "http://localhost:8000/up",
         "http://169.254.169.254/",
     ] {
-        assert_eq!(uptime.status(url).await, None, "{url} should not be requested");
+        assert!(uptime.status(url).await.is_err(), "{url} should not be requested");
     }
 }

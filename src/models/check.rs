@@ -15,6 +15,7 @@ pub struct Check {
     pub status_code: Option<i32>,
     pub latency_ms: i32,
     pub ok: bool,
+    pub error: Option<String>,
     pub checked_at: Timestamp,
 
     #[belongs_to]

@@ -9,4 +9,5 @@ pub struct ExampleEvent {
 pub struct MonitorStatusChanged {
     pub monitor_id: i64,
     pub is_up: bool,
+    pub cause: Option<String>,
 }

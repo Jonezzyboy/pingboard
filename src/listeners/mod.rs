@@ -18,7 +18,7 @@ pub async fn send_monitor_alert(event: Event<MonitorStatusChanged>) -> laravel::
         .await?;
 
     mail::to(&*monitor.user)
-        .queue(MonitorAlert::new(monitor, event.is_up)?)
+        .queue(MonitorAlert::new(monitor, event.is_up, event.cause.clone())?)
         .await?;
 
     Ok(())

@@ -1,8 +1,9 @@
+use std::error::Error as StdError;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
 use laravel::http::client::reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use laravel::http::client::reqwest::redirect::{Action, Attempt, Policy};
-use laravel::http::client::{Client, reqwest};
+use laravel::http::client::{self, Client, reqwest};
 use laravel::prelude::*;
 
 /// Sends monitor checks, refusing to reach private, loopback, or other non-public addresses.
@@ -25,17 +26,53 @@ impl UptimeClient {
         }
     }
 
-    /// The status code the URL answers with, or `None` when it can't be reached or isn't public.
-    pub async fn status(&self, url: &str) -> Option<u16> {
+    /// The status code the URL answers with, or a short reason it couldn't be reached.
+    pub async fn status(&self, url: &str) -> Result<u16, String> {
         if !is_public_url(url) {
-            return None;
+            return Err("Not a public address".into());
         }
 
-        // Status only: the body is never read, so a huge response can't exhaust memory...
-        let response = self.http.get(url).stream().await.ok()?;
-
-        Some(response.status().as_u16())
+        // Status only: the body is never read, so a huge response can't exhaust memory.
+        match self.http.get(url).stream().await {
+            Ok(response) => Ok(response.status().as_u16()),
+            Err(error) => Err(failure_reason(&error)),
+        }
     }
+}
+
+fn failure_reason(error: &client::Error) -> String {
+    let client::Error::Connection(connection) = error else {
+        return "Invalid request".into();
+    };
+    if connection.is_timeout() {
+        return "Timed out after 10 seconds".into();
+    }
+
+    let mut cause: Option<&(dyn StdError + 'static)> = Some(connection);
+    while let Some(current) = cause {
+        if current
+            .downcast_ref::<std::io::Error>()
+            .is_some_and(|io| io.kind() == std::io::ErrorKind::ConnectionRefused)
+        {
+            return "Connection refused".into();
+        }
+        let message = current.to_string();
+        if message.contains("doesn't resolve to a public address") {
+            return "Hostname doesn't resolve to a public address".into();
+        }
+        if message.starts_with("dns error") {
+            return "DNS lookup failed".into();
+        }
+        if message.contains("certificate") {
+            return "TLS certificate error".into();
+        }
+        if message.contains("redirect") {
+            return "Redirected too many times or to a private address".into();
+        }
+        cause = current.source();
+    }
+
+    "Connection failed".into()
 }
 
 impl Default for UptimeClient {

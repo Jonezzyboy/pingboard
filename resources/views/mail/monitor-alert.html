@@ -7,7 +7,10 @@
         <p>{{ monitor.url }} is responding with the expected status again.</p>
     {% else %}
         <h1>{{ monitor.name }} is down</h1>
-        <p>{{ monitor.url }} did not respond with status {{ monitor.expected_status }}.</p>
+        <p>{{ monitor.url }} failed two checks in a row.</p>
+        {% if cause %}
+            <p><strong>Reason:</strong> {{ cause }}</p>
+        {% endif %}
     {% endif %}
 
     {{ mail.button("View monitor", url) }}

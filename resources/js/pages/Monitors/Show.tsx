@@ -178,18 +178,21 @@ function IncidentRow({ incident }: { incident: Incident }) {
 
     return (
         <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-start gap-2.5">
                 <span
                     aria-hidden
-                    className={`size-2 rounded-full ${ongoing ? 'bg-red-500' : 'bg-zinc-300 dark:bg-zinc-600'}`}
+                    className={`mt-1.5 size-2 shrink-0 rounded-full ${ongoing ? 'bg-red-500' : 'bg-zinc-300 dark:bg-zinc-600'}`}
                 />
-                <span
-                    className={
-                        ongoing ? 'font-medium text-red-700 dark:text-red-400' : 'text-zinc-800 dark:text-zinc-200'
-                    }
-                >
-                    {`${ongoing ? 'Down' : 'Was down'} for ${duration(incident.started_at, incident.resolved_at)}`}
-                </span>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    <span
+                        className={
+                            ongoing ? 'font-medium text-red-700 dark:text-red-400' : 'text-zinc-800 dark:text-zinc-200'
+                        }
+                    >
+                        {`${ongoing ? 'Down' : 'Was down'} for ${duration(incident.started_at, incident.resolved_at)}`}
+                    </span>
+                    {incident.cause && <span className="text-zinc-500 dark:text-zinc-400">{incident.cause}</span>}
+                </div>
             </div>
             <span className="text-zinc-500 dark:text-zinc-400 tabular-nums">
                 {dateTime(incident.started_at)}

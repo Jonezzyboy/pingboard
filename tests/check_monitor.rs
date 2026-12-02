@@ -32,7 +32,7 @@ async fn a_healthy_check_marks_the_monitor_up(app: Application) -> laravel::Resu
 }
 
 #[laravel::test]
-async fn going_down_opens_an_incident_and_alerts(app: Application) -> laravel::Result<()> {
+async fn a_single_failure_does_not_alert(app: Application) -> laravel::Result<()> {
     let monitor = create!(Monitor::factory() { is_up: true }).await?;
     let _http = client::fake().with("example.com*", 503);
     let events = event::fake();
@@ -43,16 +43,45 @@ async fn going_down_opens_an_incident_and_alerts(app: Application) -> laravel::R
     .await
     .assert_succeeded();
 
+    assert_eq!(Monitor::find_or_fail(monitor.id).await?.is_up, Some(true));
+    assert_eq!(monitor.incidents().count().await?, 0);
+    app.assert_database_has("checks", json!({ "monitor_id": monitor.id, "ok": false }))
+        .await;
+    events.assert_not_dispatched::<MonitorStatusChanged>();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_second_failure_in_a_row_opens_an_incident_and_alerts(app: Application) -> laravel::Result<()> {
+    let monitor = create!(Monitor::factory() { is_up: true }).await?;
+    let first_failure = create!(monitor.checks() {
+        status_code: 503,
+        latency_ms: 40,
+        ok: false,
+        checked_at: laravel::now().minus(1.minutes()),
+    })
+    .await?;
+    let _http = client::fake().with("example.com*", 503);
+    let events = event::fake();
+
+    app.job(CheckMonitor {
+        monitor: monitor.clone(),
+    })
+    .await
+    .assert_succeeded();
+
     assert_eq!(Monitor::find_or_fail(monitor.id).await?.is_up, Some(false));
-    assert_eq!(
-        monitor
-            .incidents()
-            .filter(Incident::resolved_at.is_null())
-            .count()
-            .await?,
-        1
-    );
-    events.assert_dispatched_where::<MonitorStatusChanged>(|event| event.monitor_id == monitor.id && !event.is_up);
+    let incident = monitor
+        .incidents()
+        .filter(Incident::resolved_at.is_null())
+        .first_or_fail()
+        .await?;
+    assert_eq!(incident.started_at, first_failure.checked_at);
+    assert_eq!(incident.cause.as_deref(), Some("Returned 503, expected 200"));
+    events.assert_dispatched_where::<MonitorStatusChanged>(|event| {
+        event.monitor_id == monitor.id && !event.is_up && event.cause.as_deref() == Some("Returned 503, expected 200")
+    });
 
     Ok(())
 }
@@ -71,7 +100,7 @@ async fn connection_failures_count_as_down(app: Application) -> laravel::Result<
 
     app.assert_database_has(
         "checks",
-        json!({ "monitor_id": monitor.id, "status_code": null, "ok": false }),
+        json!({ "monitor_id": monitor.id, "status_code": null, "ok": false, "error": "Connection failed" }),
     )
     .await;
 
@@ -119,8 +148,9 @@ async fn staying_down_does_not_alert_again(app: Application) -> laravel::Result<
 }
 
 #[laravel::test]
-async fn every_monitor_gets_a_check_queued(_app: Application) -> laravel::Result<()> {
+async fn every_active_monitor_gets_a_check_queued(_app: Application) -> laravel::Result<()> {
     Monitor::factory().count(3).create().await?;
+    create!(Monitor::factory() { paused: true }).await?;
     let queue = queue::fake();
 
     check_all_monitors().await?;
@@ -138,6 +168,19 @@ async fn old_checks_are_pruned(app: Application) -> laravel::Result<()> {
 
     assert_eq!(Check::prune(30.days()).await?, 1);
     app.assert_model_exists(&recent).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn paused_monitors_are_not_checked(app: Application) -> laravel::Result<()> {
+    let monitor = create!(Monitor::factory() { paused: true }).await?;
+    let http = client::fake();
+
+    app.job(CheckMonitor { monitor }).await.assert_succeeded();
+
+    http.assert_nothing_sent();
+    app.assert_database_empty("checks").await;
 
     Ok(())
 }

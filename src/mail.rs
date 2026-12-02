@@ -8,14 +8,20 @@ use crate::models::Monitor;
 pub struct MonitorAlert {
     pub monitor: Monitor,
     pub is_up: bool,
+    pub cause: Option<String>,
     pub url: String,
 }
 
 impl MonitorAlert {
-    pub fn new(monitor: Monitor, is_up: bool) -> laravel::Result<Self> {
+    pub fn new(monitor: Monitor, is_up: bool, cause: Option<String>) -> laravel::Result<Self> {
         let url = route!(monitors::show, &monitor)?;
 
-        Ok(Self { monitor, is_up, url })
+        Ok(Self {
+            monitor,
+            is_up,
+            cause,
+            url,
+        })
     }
 }
 
@@ -27,7 +33,7 @@ impl Mailable for MonitorAlert {
             .subject(format!("{} {state}", self.monitor.name))
             .view(view(
                 "mail.monitor-alert",
-                data! { monitor => self.monitor, is_up => self.is_up, url => self.url },
+                data! { monitor => self.monitor, is_up => self.is_up, cause => self.cause, url => self.url },
             )))
     }
 }
