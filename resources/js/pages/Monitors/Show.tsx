@@ -1,17 +1,36 @@
-import { Link, usePoll } from '@inertiajs/react';
+import { Link, router, usePoll } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 
+import HistoryChart from '@/components/HistoryChart';
 import StatusBadge from '@/components/StatusBadge';
 import AppLayout from '@/layouts/AppLayout';
-import type { Check, Incident, Monitor } from '@/types';
+import type { Incident, Monitor } from '@/types';
+
+type Range = '24h' | '7d' | '30d';
+
+interface HistoryPoint {
+    at: number;
+    avg_latency_ms: number | null;
+    uptime: number | null;
+}
 
 interface Props {
     monitor: Monitor;
-    checks: Check[];
+    history: HistoryPoint[];
     incidents: Incident[];
+    filters: { range: Range };
 }
 
-export default function Show({ monitor, checks, incidents }: Props) {
+const ranges: { value: Range; label: string }[] = [
+    { value: '24h', label: 'Last 24 hours' },
+    { value: '7d', label: 'Last 7 days' },
+    { value: '30d', label: 'Last 30 days' },
+];
+
+export default function Show({ monitor, history, incidents, filters }: Props) {
     usePoll(10_000);
+    const loading = useLoading();
+    const formatBucket = (at: number) => formatAt(at, filters.range);
 
     return (
         <AppLayout title={monitor.name}>
@@ -37,13 +56,71 @@ export default function Show({ monitor, checks, incidents }: Props) {
                 </div>
             </div>
 
-            <section className="flex flex-col gap-2 rounded-lg border border-zinc-200 bg-white p-4">
-                <h2 className="text-sm font-medium text-zinc-600">Latency, last {checks.length} checks</h2>
-                <LatencyChart checks={[...checks].reverse()} />
-            </section>
+            <nav aria-label="Time range" className="flex gap-1 self-start rounded-md bg-zinc-100 p-1 text-sm">
+                {ranges.map((range) => (
+                    <Link
+                        key={range.value}
+                        href={`/monitors/${monitor.id}`}
+                        data={{ range: range.value }}
+                        only={['history', 'incidents', 'filters']}
+                        preserveScroll
+                        preserveState
+                        aria-current={filters.range === range.value ? 'true' : undefined}
+                        className={`rounded px-3 py-1 ${filters.range === range.value ? 'bg-white font-medium text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}
+                    >
+                        {range.label}
+                    </Link>
+                ))}
+            </nav>
+
+            <div className={`grid gap-4 transition-opacity md:grid-cols-2 ${loading ? 'opacity-50' : ''}`}>
+                <HistoryChart
+                    title="Average response time"
+                    kind="line"
+                    points={history.map((point) => ({ at: point.at, value: point.avg_latency_ms }))}
+                    formatValue={(value) => `${Math.round(value).toLocaleString()} ms`}
+                    formatTime={formatBucket}
+                />
+                <HistoryChart
+                    title="Uptime"
+                    kind="columns"
+                    max={100}
+                    points={history.map((point) => ({ at: point.at, value: point.uptime }))}
+                    formatValue={formatPercent}
+                    formatTime={formatBucket}
+                />
+            </div>
+
+            <details className="text-sm">
+                <summary className="cursor-pointer text-zinc-600">Show as table</summary>
+                <table className="mt-2 w-full rounded-lg border border-zinc-200 bg-white tabular-nums">
+                    <thead className="text-left text-zinc-500">
+                        <tr>
+                            <th className="px-4 py-2 font-medium">From</th>
+                            <th className="px-4 py-2 text-right font-medium">Average response time</th>
+                            <th className="px-4 py-2 text-right font-medium">Uptime</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                        {history.map((point) => (
+                            <tr key={point.at}>
+                                <td className="px-4 py-1.5">{formatBucket(point.at)}</td>
+                                <td className="px-4 py-1.5 text-right">
+                                    {point.avg_latency_ms === null
+                                        ? '—'
+                                        : `${Math.round(point.avg_latency_ms).toLocaleString()} ms`}
+                                </td>
+                                <td className="px-4 py-1.5 text-right">
+                                    {point.uptime === null ? '—' : formatPercent(point.uptime)}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </details>
 
             <section className="flex flex-col gap-2">
-                <h2 className="font-medium">Incidents</h2>
+                <h2 className="font-medium">Incidents in this range</h2>
                 {incidents.length === 0 ? (
                     <p className="text-sm text-zinc-600">No incidents.</p>
                 ) : (
@@ -63,33 +140,36 @@ export default function Show({ monitor, checks, incidents }: Props) {
     );
 }
 
-function LatencyChart({ checks }: { checks: Check[] }) {
-    if (checks.length === 0) {
-        return <p className="text-sm text-zinc-600">Waiting for the first check…</p>;
-    }
+function useLoading(): boolean {
+    const [loading, setLoading] = useState(false);
 
-    const max = Math.max(...checks.map((check) => check.latency_ms), 1);
-    const width = 600;
-    const height = 80;
-    const step = width / Math.max(checks.length - 1, 1);
-    const points = checks
-        .map((check, index) => `${index * step},${height - (check.latency_ms / max) * height}`)
-        .join(' ');
+    useEffect(() => {
+        const stopStart = router.on('start', (event) => {
+            if (!event.detail.visit.prefetch && event.detail.visit.only.includes('history')) setLoading(true);
+        });
+        const stopFinish = router.on('finish', () => setLoading(false));
+        return () => {
+            stopStart();
+            stopFinish();
+        };
+    }, []);
 
-    return (
-        <div className="flex flex-col gap-1">
-            <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full" preserveAspectRatio="none">
-                <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" className="text-zinc-800" />
-                {checks.map(
-                    (check, index) =>
-                        !check.ok && <circle key={check.id} cx={index * step} cy={height - 3} r="3" fill="#dc2626" />,
-                )}
-            </svg>
-            <p className="text-xs text-zinc-500">
-                Latest {checks.at(-1)!.latency_ms} ms, peak {max} ms. Red dots mark failed checks.
-            </p>
-        </div>
-    );
+    return loading;
+}
+
+function formatAt(at: number, range: Range): string {
+    const date = new Date(at * 1000);
+    return range === '24h'
+        ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : date.toLocaleString([], {
+              month: 'short',
+              day: 'numeric',
+              ...(range === '7d' && { hour: '2-digit', minute: '2-digit' }),
+          });
+}
+
+function formatPercent(value: number): string {
+    return `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
 }
 
 function formatTime(timestamp: string): string {

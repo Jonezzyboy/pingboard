@@ -15,14 +15,6 @@ export interface Monitor {
     ok_checks_count?: number;
 }
 
-export interface Check {
-    id: number;
-    status_code: number | null;
-    latency_ms: number;
-    ok: boolean;
-    checked_at: string;
-}
-
 export interface Incident {
     id: number;
     started_at: string;

@@ -1,10 +1,11 @@
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use serde::Serialize;
 
 use crate::http::handlers::status_pages;
 use crate::jobs::CheckMonitor;
-use crate::models::{Check, Incident, Monitor, MonitorPolicy, User};
+use crate::models::{Check, HistoryRange, Incident, Monitor, MonitorPolicy, User};
 
 #[laravel::input(fills = Monitor)]
 #[validate(authenticated)]
@@ -15,6 +16,13 @@ pub struct MonitorForm {
     pub url: String,
     #[validate(required, min_value(100), max_value(599))]
     pub expected_status: i32,
+}
+
+#[laravel::query]
+#[derive(Serialize)]
+pub struct HistoryFilters {
+    #[default]
+    pub range: HistoryRange,
 }
 
 #[laravel::auth::page(home)]
@@ -56,23 +64,26 @@ pub async fn store(
     Ok(redirect!(show, &monitor))
 }
 
-pub async fn show(user: Authenticated<User>, monitor: Monitor) -> laravel::Result<Page> {
+pub async fn show(
+    user: Authenticated<User>,
+    monitor: Monitor,
+    Query(filters): Query<HistoryFilters>,
+) -> laravel::Result<Page> {
     user.authorize(MonitorPolicy::manage, &monitor).await?;
 
-    let checks = monitor
-        .checks()
-        .order_by(Check::checked_at.desc())
-        .limit(60)
-        .get()
-        .await?;
+    let history = Check::history(monitor.id, filters.range).await?;
     let incidents = monitor
         .incidents()
+        .filter(Incident::started_at.ge(filters.range.since()?) | Incident::resolved_at.is_null())
         .order_by(Incident::started_at.desc())
-        .limit(10)
+        .limit(20)
         .get()
         .await?;
 
-    Ok(inertia::render("Monitors/Show", props! { monitor, checks, incidents }))
+    Ok(inertia::render(
+        "Monitors/Show",
+        props! { monitor, history, incidents, filters },
+    ))
 }
 
 pub async fn edit(user: Authenticated<User>, monitor: Monitor) -> laravel::Result<Page> {
