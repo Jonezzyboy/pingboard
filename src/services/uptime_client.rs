@@ -30,7 +30,7 @@ impl UptimeClient {
     }
 }
 
-fn failure_reason(error: &client::Error) -> String {
+pub(crate) fn failure_reason(error: &client::Error) -> String {
     let client::Error::Connection(connection) = error else {
         return "Invalid request".into();
     };

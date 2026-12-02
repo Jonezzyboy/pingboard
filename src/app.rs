@@ -5,7 +5,7 @@ use laravel::{Application, inertia, model};
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
-use crate::services::{MailpitTransport, UptimeClient};
+use crate::services::{MailpitTransport, UptimeClient, WebhookClient};
 
 pub struct MailpitConfig {
     pub url: String,
@@ -23,6 +23,7 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_services(|app| {
             app.instance(UptimeClient::new());
+            app.instance(WebhookClient::new());
             app.mail().extend("mailpit", async |app, _mailer| {
                 let url = app.config().section::<MailpitConfig>().url.clone();
                 Ok(MailpitTransport { url })

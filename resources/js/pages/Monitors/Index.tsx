@@ -1,6 +1,6 @@
 import { Link, usePoll } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 
+import CopyButton from '@/components/CopyButton';
 import StatusBadge from '@/components/StatusBadge';
 import { button } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
@@ -94,19 +94,6 @@ export default function Index({ monitors, statusPageUrl }: Props) {
 }
 
 function StatusPageLink({ url }: { url: string }) {
-    const [copied, setCopied] = useState(false);
-
-    useEffect(() => {
-        if (!copied) return;
-        const timer = setTimeout(() => setCopied(false), 2000);
-        return () => clearTimeout(timer);
-    }, [copied]);
-
-    async function copy() {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-    }
-
     return (
         <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -116,9 +103,7 @@ function StatusPageLink({ url }: { url: string }) {
                 </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-                <button type="button" onClick={copy} className={`${button('secondary')} min-w-24`}>
-                    <span aria-live="polite">{copied ? 'Copied' : 'Copy link'}</span>
-                </button>
+                <CopyButton text={url} label="Copy link" />
                 <a href={url} target="_blank" rel="noreferrer" className={button('secondary')}>
                     Open <span aria-hidden>↗</span>
                 </a>
