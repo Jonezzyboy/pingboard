@@ -4,7 +4,8 @@ use laravel::prelude::*;
 use laravel::routing::resource;
 
 use crate::http::handlers::{
-    email_verifications, monitor_pauses, monitors, registrations, sessions, status_pages, welcome,
+    email_verifications, monitor_pauses, monitors, notification_settings, registrations, sessions, status_pages,
+    welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -35,6 +36,10 @@ pub fn routes(route: &mut Router) {
             resource!(monitors);
             route.post("/monitors/{monitor}/pause", monitor_pauses::store);
             route.delete("/monitors/{monitor}/pause", monitor_pauses::destroy);
+
+            route.get("/settings/notifications", notification_settings::edit);
+            route.put("/settings/notifications", notification_settings::update);
+            route.delete("/settings/notifications", notification_settings::destroy);
         });
     });
 

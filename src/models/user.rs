@@ -20,6 +20,12 @@ pub struct User {
     pub remember_token: Option<RememberToken>,
     #[default]
     pub status_token: Uuid,
+    pub webhook_url: Option<String>,
+    #[serde(skip)]
+    #[default]
+    pub webhook_secret: String,
+    pub webhook_last_sent_at: Option<Timestamp>,
+    pub webhook_last_error: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
