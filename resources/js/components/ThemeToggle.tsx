@@ -6,10 +6,10 @@ const icon = (path: ReactNode) => (
     <svg
         viewBox="0 0 24 24"
         aria-hidden
-        className="size-4"
+        className="size-[15px]"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
     >
@@ -59,7 +59,7 @@ function storedTheme(): Theme {
 /** Switches in one frame: per-element colour transitions would otherwise fade the page in at mismatched speeds. The style read forces the new colours to apply while transitions are still off. */
 function applyTheme(theme: Theme) {
     const freeze = document.createElement('style');
-    freeze.textContent = '*,*::before,*::after{transition:none!important}';
+    freeze.textContent = ':not([data-theme-indicator]),::before,::after{transition:none!important}';
     document.head.append(freeze);
 
     const dark = theme === 'dark' || (theme === 'system' && matchMedia(darkQuery).matches);
@@ -91,8 +91,16 @@ export default function ThemeToggle() {
         applyTheme(next);
     }
 
+    const selected = options.findIndex((option) => option.value === theme);
+
     return (
-        <div className="flex rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800">
+        <div className="relative flex rounded-full p-0.5 ring-1 ring-zinc-200 ring-inset dark:ring-zinc-800">
+            <span
+                aria-hidden
+                data-theme-indicator
+                style={{ transform: `translateX(${selected * 100}%)` }}
+                className="absolute top-0.5 left-0.5 size-7 rounded-full bg-zinc-100 transition-transform duration-200 ease-snappy motion-reduce:transition-none dark:bg-zinc-800"
+            />
             {options.map((option) => (
                 <button
                     key={option.value}
@@ -101,7 +109,7 @@ export default function ThemeToggle() {
                     aria-pressed={theme === option.value}
                     title={option.label}
                     onClick={() => choose(option.value)}
-                    className="grid size-7 place-items-center rounded-md text-zinc-500 transition-colors hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-zinc-900 aria-pressed:bg-white aria-pressed:text-zinc-900 aria-pressed:shadow-xs dark:text-zinc-400 dark:hover:text-zinc-100 dark:focus-visible:outline-zinc-100 dark:aria-pressed:bg-zinc-600 dark:aria-pressed:text-zinc-50"
+                    className="relative grid size-7 place-items-center rounded-full text-zinc-500 transition-colors hover:text-zinc-800 focus-visible:outline-2 focus-visible:outline-zinc-900 aria-pressed:text-zinc-900 dark:text-zinc-500 dark:hover:text-zinc-300 dark:focus-visible:outline-zinc-100 dark:aria-pressed:text-zinc-100"
                 >
                     {option.icon}
                 </button>
