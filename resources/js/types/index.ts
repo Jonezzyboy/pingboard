@@ -20,7 +20,3 @@ export interface Incident {
     started_at: string;
     resolved_at: string | null;
 }
-
-export function uptime(checks: number, ok: number): string {
-    return checks === 0 ? '—' : `${((ok / checks) * 100).toFixed(2)}%`;
-}

@@ -3,8 +3,8 @@ import AppLayout from '@/layouts/AppLayout';
 
 export default function Create() {
     return (
-        <AppLayout title="Add monitor">
-            <MonitorForm action="/monitors" method="post" submitLabel="Create monitor" />
+        <AppLayout title="Add monitor" back={{ href: '/monitors', label: 'Monitors' }}>
+            <MonitorForm action="/monitors" method="post" cancelHref="/monitors" submitLabel="Add monitor" />
         </AppLayout>
     );
 }

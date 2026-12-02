@@ -1,25 +1,47 @@
-import { Form, usePage } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 
-import { button } from '@/components/MonitorForm';
-import AppLayout from '@/layouts/AppLayout';
+import { button, Notice, textLink } from '@/components/ui';
+import AuthLayout from '@/layouts/AuthLayout';
 
 export default function VerifyEmail({ email }: { email: string }) {
     const { status } = usePage<{ status: string | null }>().props;
 
     return (
-        <AppLayout title="Verify your email">
-            <p className="max-w-prose text-zinc-700">
-                We've sent a verification link to <strong>{email}</strong>. Open it to start adding monitors; alerts are
-                only sent to verified addresses.
-            </p>
-            {status && <p className="rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{status}</p>}
-            <Form action="/verify-email" method="post">
-                {({ processing }) => (
-                    <button type="submit" disabled={processing} className={button}>
-                        Resend verification email
-                    </button>
-                )}
-            </Form>
-        </AppLayout>
+        <AuthLayout
+            title="Check your inbox"
+            description={
+                <>
+                    We sent a verification link to <strong className="font-medium text-zinc-900">{email}</strong>. Open
+                    it to start adding monitors.
+                </>
+            }
+            footer={
+                <>
+                    Wrong address?{' '}
+                    <Link href="/logout" method="delete" as="button" className={textLink}>
+                        Log out
+                    </Link>
+                </>
+            }
+        >
+            <div className="flex flex-col gap-4">
+                {status && <Notice>{status}</Notice>}
+                <p className="text-sm text-zinc-600">
+                    Alerts only go to verified addresses. Can't find it? Check your spam folder or send a new link.
+                </p>
+                <Form action="/verify-email" method="post">
+                    {({ processing }) => (
+                        <button
+                            type="submit"
+                            disabled={processing}
+                            aria-busy={processing}
+                            className={`${button('secondary')} w-full`}
+                        >
+                            Resend verification email
+                        </button>
+                    )}
+                </Form>
+            </div>
+        </AuthLayout>
     );
 }

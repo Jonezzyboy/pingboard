@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 
 import HistoryChart from '@/components/HistoryChart';
 import StatusBadge from '@/components/StatusBadge';
+import { button } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
+import { dateTime, duration, percent, timeAgo } from '@/lib/format';
 import type { Incident, Monitor } from '@/types';
 
 type Range = '24h' | '7d' | '30d';
@@ -22,121 +24,168 @@ interface Props {
 }
 
 const ranges: { value: Range; label: string }[] = [
-    { value: '24h', label: 'Last 24 hours' },
-    { value: '7d', label: 'Last 7 days' },
-    { value: '30d', label: 'Last 30 days' },
+    { value: '24h', label: '24 hours' },
+    { value: '7d', label: '7 days' },
+    { value: '30d', label: '30 days' },
 ];
 
 export default function Show({ monitor, history, incidents, filters }: Props) {
     usePoll(10_000);
     const loading = useLoading();
     const formatBucket = (at: number) => formatAt(at, filters.range);
+    const href = `/monitors/${monitor.id}`;
 
     return (
-        <AppLayout title={monitor.name}>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3 text-sm text-zinc-600">
-                    <StatusBadge isUp={monitor.is_up} />
-                    <span>{monitor.url}</span>
-                    <span>expects {monitor.expected_status}</span>
-                </div>
-                <div className="flex items-center gap-4 text-sm">
-                    <Link href={`/monitors/${monitor.id}/edit`} className="underline">
+        <AppLayout
+            title={monitor.name}
+            back={{ href: '/monitors', label: 'Monitors' }}
+            actions={
+                <>
+                    <Link href={`${href}/edit`} className={button('secondary')}>
                         Edit
                     </Link>
                     <Link
-                        href={`/monitors/${monitor.id}`}
+                        href={href}
                         method="delete"
                         as="button"
-                        onBefore={() => confirm(`Delete ${monitor.name}?`)}
-                        className="text-red-600 underline"
+                        onBefore={() => confirm(`Delete ${monitor.name} and all of its history?`)}
+                        className={button('danger')}
                     >
                         Delete
                     </Link>
-                </div>
-            </div>
-
-            <nav aria-label="Time range" className="flex gap-1 self-start rounded-md bg-zinc-100 p-1 text-sm">
-                {ranges.map((range) => (
-                    <Link
-                        key={range.value}
-                        href={`/monitors/${monitor.id}`}
-                        data={{ range: range.value }}
-                        only={['history', 'incidents', 'filters']}
-                        preserveScroll
-                        preserveState
-                        aria-current={filters.range === range.value ? 'true' : undefined}
-                        className={`rounded px-3 py-1 ${filters.range === range.value ? 'bg-white font-medium text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'}`}
+                </>
+            }
+            meta={
+                <>
+                    <StatusBadge isUp={monitor.is_up} />
+                    <a
+                        href={monitor.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="max-w-full truncate rounded-sm text-zinc-700 underline decoration-zinc-300 underline-offset-4 transition-colors hover:decoration-zinc-700 focus-visible:outline-2 focus-visible:outline-zinc-900"
                     >
-                        {range.label}
-                    </Link>
-                ))}
-            </nav>
-
-            <div className={`grid gap-4 transition-opacity md:grid-cols-2 ${loading ? 'opacity-50' : ''}`}>
-                <HistoryChart
-                    title="Average response time"
-                    kind="line"
-                    points={history.map((point) => ({ at: point.at, value: point.avg_latency_ms }))}
-                    formatValue={(value) => `${Math.round(value).toLocaleString()} ms`}
-                    formatTime={formatBucket}
-                />
-                <HistoryChart
-                    title="Uptime"
-                    kind="columns"
-                    max={100}
-                    points={history.map((point) => ({ at: point.at, value: point.uptime }))}
-                    formatValue={formatPercent}
-                    formatTime={formatBucket}
-                />
-            </div>
-
-            <details className="text-sm">
-                <summary className="cursor-pointer text-zinc-600">Show as table</summary>
-                <table className="mt-2 w-full rounded-lg border border-zinc-200 bg-white tabular-nums">
-                    <thead className="text-left text-zinc-500">
-                        <tr>
-                            <th className="px-4 py-2 font-medium">From</th>
-                            <th className="px-4 py-2 text-right font-medium">Average response time</th>
-                            <th className="px-4 py-2 text-right font-medium">Uptime</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-100">
-                        {history.map((point) => (
-                            <tr key={point.at}>
-                                <td className="px-4 py-1.5">{formatBucket(point.at)}</td>
-                                <td className="px-4 py-1.5 text-right">
-                                    {point.avg_latency_ms === null
-                                        ? '—'
-                                        : `${Math.round(point.avg_latency_ms).toLocaleString()} ms`}
-                                </td>
-                                <td className="px-4 py-1.5 text-right">
-                                    {point.uptime === null ? '—' : formatPercent(point.uptime)}
-                                </td>
-                            </tr>
+                        {monitor.url}
+                    </a>
+                    <span>Expects {monitor.expected_status}</span>
+                    <span>
+                        {monitor.last_checked_at ? `Checked ${timeAgo(monitor.last_checked_at)}` : 'Not checked yet'}
+                    </span>
+                </>
+            }
+        >
+            <section aria-labelledby="history" className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="history" className="font-medium">
+                        History
+                    </h2>
+                    <nav aria-label="Time range" className="flex gap-1 rounded-lg bg-zinc-200/60 p-1 text-sm">
+                        {ranges.map((range) => (
+                            <Link
+                                key={range.value}
+                                href={href}
+                                data={{ range: range.value }}
+                                only={['history', 'incidents', 'filters']}
+                                preserveScroll
+                                preserveState
+                                aria-current={filters.range === range.value ? 'true' : undefined}
+                                className="rounded-md px-3 py-1 text-zinc-600 transition-colors hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-zinc-900 aria-[current=true]:bg-white aria-[current=true]:font-medium aria-[current=true]:text-zinc-900 aria-[current=true]:shadow-xs"
+                            >
+                                {range.label}
+                            </Link>
                         ))}
-                    </tbody>
-                </table>
-            </details>
+                    </nav>
+                </div>
 
-            <section className="flex flex-col gap-2">
-                <h2 className="font-medium">Incidents in this range</h2>
+                <div
+                    aria-busy={loading}
+                    className={`grid gap-4 transition-opacity duration-200 md:grid-cols-2 ${loading ? 'opacity-50' : ''}`}
+                >
+                    <HistoryChart
+                        title="Average response time"
+                        kind="line"
+                        points={history.map((point) => ({ at: point.at, value: point.avg_latency_ms }))}
+                        formatValue={(value) => `${Math.round(value).toLocaleString()} ms`}
+                        formatTime={formatBucket}
+                    />
+                    <HistoryChart
+                        title="Uptime"
+                        kind="columns"
+                        max={100}
+                        points={history.map((point) => ({ at: point.at, value: point.uptime }))}
+                        formatValue={percent}
+                        formatTime={formatBucket}
+                    />
+                </div>
+
+                <details className="group text-sm">
+                    <summary className="cursor-pointer self-start rounded-sm text-zinc-600 transition-colors select-none hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-zinc-900">
+                        Show as table
+                    </summary>
+                    <div className="mt-3 overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+                        <table className="w-full tabular-nums">
+                            <thead className="border-b border-zinc-200 bg-zinc-50 text-left text-xs text-zinc-500">
+                                <tr>
+                                    <th className="px-4 py-2 font-medium">From</th>
+                                    <th className="px-4 py-2 text-right font-medium">Average response time</th>
+                                    <th className="px-4 py-2 text-right font-medium">Uptime</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-zinc-100">
+                                {history.map((point) => (
+                                    <tr key={point.at}>
+                                        <td className="px-4 py-1.5 whitespace-nowrap">{formatBucket(point.at)}</td>
+                                        <td className="px-4 py-1.5 text-right">
+                                            {point.avg_latency_ms === null
+                                                ? '—'
+                                                : `${Math.round(point.avg_latency_ms).toLocaleString()} ms`}
+                                        </td>
+                                        <td className="px-4 py-1.5 text-right">
+                                            {point.uptime === null ? '—' : percent(point.uptime)}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            </section>
+
+            <section aria-labelledby="incidents" className="flex flex-col gap-3">
+                <h2 id="incidents" className="font-medium">
+                    Incidents
+                </h2>
                 {incidents.length === 0 ? (
-                    <p className="text-sm text-zinc-600">No incidents.</p>
+                    <p className="rounded-xl border border-zinc-200 bg-white px-4 py-6 text-center text-sm text-zinc-500">
+                        No incidents in the last {ranges.find((range) => range.value === filters.range)?.label}.
+                    </p>
                 ) : (
-                    <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white text-sm">
+                    <ul className="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white text-sm shadow-xs">
                         {incidents.map((incident) => (
-                            <li key={incident.id} className="flex justify-between px-4 py-2">
-                                <span>Down from {formatTime(incident.started_at)}</span>
-                                <span className={incident.resolved_at ? 'text-zinc-600' : 'font-medium text-red-600'}>
-                                    {incident.resolved_at ? `resolved ${formatTime(incident.resolved_at)}` : 'ongoing'}
-                                </span>
-                            </li>
+                            <IncidentRow key={incident.id} incident={incident} />
                         ))}
                     </ul>
                 )}
             </section>
         </AppLayout>
+    );
+}
+
+function IncidentRow({ incident }: { incident: Incident }) {
+    const ongoing = incident.resolved_at === null;
+
+    return (
+        <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
+            <div className="flex items-center gap-2.5">
+                <span aria-hidden className={`size-2 rounded-full ${ongoing ? 'bg-red-500' : 'bg-zinc-300'}`} />
+                <span className={ongoing ? 'font-medium text-red-700' : 'text-zinc-800'}>
+                    {`${ongoing ? 'Down' : 'Was down'} for ${duration(incident.started_at, incident.resolved_at)}`}
+                </span>
+            </div>
+            <span className="text-zinc-500 tabular-nums">
+                {dateTime(incident.started_at)}
+                {incident.resolved_at && ` – ${dateTime(incident.resolved_at)}`}
+            </span>
+        </li>
     );
 }
 
@@ -166,12 +215,4 @@ function formatAt(at: number, range: Range): string {
               day: 'numeric',
               ...(range === '7d' && { hour: '2-digit', minute: '2-digit' }),
           });
-}
-
-function formatPercent(value: number): string {
-    return `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
-}
-
-function formatTime(timestamp: string): string {
-    return new Date(timestamp).toLocaleString();
 }
