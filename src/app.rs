@@ -1,17 +1,32 @@
+use laravel::config::mail::MailerConfig;
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
-use crate::services::UptimeClient;
+use crate::services::{MailpitTransport, UptimeClient};
+
+pub struct MailpitConfig {
+    pub url: String,
+}
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(laravel::db::migrations!("database/migrations"))
         .with_schema(laravel::db::schema!("database/schema"))
+        .with_config(|config, env| {
+            config.set(MailpitConfig {
+                url: env.get("MAILPIT_URL").unwrap_or("http://127.0.0.1:8025".into()),
+            });
+            config.mail.add_mailer("mailpit", MailerConfig::custom("mailpit"));
+        })
         .with_services(|app| {
             app.instance(UptimeClient::new());
+            app.mail().extend("mailpit", async |app, _mailer| {
+                let url = app.config().section::<MailpitConfig>().url.clone();
+                Ok(MailpitTransport { url })
+            });
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();

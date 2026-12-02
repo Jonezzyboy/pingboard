@@ -9,7 +9,7 @@ Add URLs to watch and Pingboard checks each one every minute, records the status
 Requirements: Rust, Node 22+, and Docker.
 
 ```shell
-docker compose up -d          # Postgres on 127.0.0.1:5432
+docker compose up -d          # Postgres on 127.0.0.1:5432, Mailpit on 127.0.0.1:8025
 cp .env.example .env
 npm install
 cargo run -- key:generate
@@ -24,7 +24,7 @@ npm run dev                   # web server, queue worker and Vite
 cargo run -- schedule:work    # queues a check for every monitor each minute
 ```
 
-Open http://localhost:8000. Alert emails are written to the log while `MAIL_MAILER=log`.
+Open http://localhost:8000. Verification and alert emails land in Mailpit at http://localhost:8025.
 
 ## Tests
 
