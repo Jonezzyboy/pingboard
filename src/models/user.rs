@@ -2,6 +2,7 @@ use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::models::Monitor;
@@ -17,6 +18,8 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    #[default]
+    pub status_token: Uuid,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

@@ -6,7 +6,7 @@ use crate::http::handlers::{monitors, registrations, sessions, status_pages, wel
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
-    route.get("/status/{user}", status_pages::show);
+    route.get("/status/{user:status_token}", status_pages::show);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);
