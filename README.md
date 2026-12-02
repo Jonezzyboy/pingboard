@@ -32,3 +32,22 @@ Open http://localhost:8000. Alert emails are written to the log while `MAIL_MAIL
 cargo test
 npm run types:check && npm run check
 ```
+
+## Deploying
+
+Pingboard needs a host that runs a long-lived process, plus Postgres. Run three processes from the release binary:
+
+```shell
+pingboard serve
+pingboard queue:work --concurrency=20   # concurrent checks; size to monitor count
+pingboard schedule:run                   # from cron, every minute
+```
+
+Production `.env`:
+
+- `APP_ENV=production` and `APP_DEBUG=false`
+- `APP_KEY` set to a fresh key from `pingboard key:generate --show`, never the local one
+- `APP_URL` set to the public `https://` address, which signs verification links and marks cookies secure
+- `MAIL_MAILER` set to a real mailer, because verification and alert emails need to arrive
+
+Checks only reach public addresses. Private, loopback, link-local and metadata IPs are refused at validation time and again when DNS resolves.
