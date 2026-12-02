@@ -42,7 +42,7 @@ export default function Login() {
                                 />
                             )}
                         </Field>
-                        <label className="flex items-center gap-2 text-sm text-zinc-700">
+                        <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
                             <input name="remember" type="checkbox" value="true" className="size-4 accent-zinc-900" />
                             Remember me
                         </label>

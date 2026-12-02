@@ -31,7 +31,7 @@ export default function Index({ monitors, statusPageUrl }: Props) {
                     <>
                         <span>{`${monitors.length} ${monitors.length === 1 ? 'monitor' : 'monitors'}`}</span>
                         {down > 0 ? (
-                            <span className="font-medium text-red-700">{`${down} down`}</span>
+                            <span className="font-medium text-red-700 dark:text-red-400">{`${down} down`}</span>
                         ) : (
                             <span>All up</span>
                         )}
@@ -40,10 +40,10 @@ export default function Index({ monitors, statusPageUrl }: Props) {
             }
         >
             {monitors.length === 0 ? (
-                <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-16 text-center">
+                <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-6 py-16 text-center">
                     <div className="flex flex-col gap-1">
                         <h2 className="font-medium">No monitors yet</h2>
-                        <p className="max-w-sm text-sm text-zinc-600">
+                        <p className="max-w-sm text-sm text-zinc-600 dark:text-zinc-400">
                             Add a URL and Pingboard checks it every minute, then emails you when it goes down and when
                             it recovers.
                         </p>
@@ -51,32 +51,34 @@ export default function Index({ monitors, statusPageUrl }: Props) {
                     {addMonitor}
                 </div>
             ) : (
-                <ul className="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
+                <ul className="divide-y divide-zinc-200 dark:divide-zinc-800 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
                     {monitors.map((monitor) => (
                         <li key={monitor.id}>
                             <Link
                                 href={`/monitors/${monitor.id}`}
-                                className="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900 sm:px-5"
+                                className="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800 focus-visible:bg-zinc-50 dark:focus-visible:bg-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 sm:px-5"
                             >
                                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                                     <span className="truncate font-medium">{monitor.name}</span>
-                                    <span className="truncate text-sm text-zinc-500">{monitor.url}</span>
+                                    <span className="truncate text-sm text-zinc-500 dark:text-zinc-400">
+                                        {monitor.url}
+                                    </span>
                                 </div>
                                 <div className="hidden shrink-0 flex-col items-end gap-0.5 text-sm sm:flex">
-                                    <span className="font-medium text-zinc-800 tabular-nums">
+                                    <span className="font-medium text-zinc-800 dark:text-zinc-200 tabular-nums">
                                         {uptime(monitor.checks_count ?? 0, monitor.ok_checks_count ?? 0)}
                                     </span>
-                                    <span className="text-xs text-zinc-500">uptime</span>
+                                    <span className="text-xs text-zinc-500 dark:text-zinc-400">uptime</span>
                                 </div>
                                 <div className="flex w-28 shrink-0 flex-col items-end gap-1">
                                     <StatusBadge isUp={monitor.is_up} />
-                                    <span className="text-xs text-zinc-500">
+                                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
                                         {monitor.last_checked_at ? timeAgo(monitor.last_checked_at) : 'Not checked yet'}
                                     </span>
                                 </div>
                                 <span
                                     aria-hidden
-                                    className="text-zinc-300 transition-[color,translate] duration-150 ease-snappy group-hover:translate-x-0.5 group-hover:text-zinc-500"
+                                    className="text-zinc-300 dark:text-zinc-600 transition-[color,translate] duration-150 ease-snappy group-hover:translate-x-0.5 group-hover:text-zinc-500 dark:group-hover:text-zinc-400"
                                 >
                                     →
                                 </span>
@@ -106,10 +108,10 @@ function StatusPageLink({ url }: { url: string }) {
     }
 
     return (
-        <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="flex min-w-0 flex-col gap-0.5">
                 <h2 className="text-sm font-medium">Public status page</h2>
-                <p className="text-sm text-zinc-500">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
                     Share this link to show visitors whether your sites are up. It never shows URLs.
                 </p>
             </div>

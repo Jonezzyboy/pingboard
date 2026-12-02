@@ -17,8 +17,6 @@ interface Props {
 const height = 180;
 const margin = { top: 16, right: 56, bottom: 24, left: 64 };
 const series = '#257de0';
-const grid = '#e4e4e7';
-const text = '#71717a';
 
 export default function HistoryChart({ title, kind, points, max, formatValue, formatTime }: Props) {
     const [container, width] = useWidth();
@@ -50,8 +48,8 @@ export default function HistoryChart({ title, kind, points, max, formatValue, fo
     }
 
     return (
-        <figure className="flex flex-col gap-2 rounded-lg border border-zinc-200 bg-white p-4">
-            <figcaption className="text-sm font-medium text-zinc-700">{title}</figcaption>
+        <figure className="flex flex-col gap-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
+            <figcaption className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{title}</figcaption>
             <div ref={container} className="relative">
                 {width > 0 && (
                     <svg
@@ -73,7 +71,7 @@ export default function HistoryChart({ title, kind, points, max, formatValue, fo
                                     x2={width - margin.right}
                                     y1={y(tick)}
                                     y2={y(tick)}
-                                    stroke={grid}
+                                    className="stroke-zinc-200 dark:stroke-zinc-800"
                                 />
                                 <text
                                     x={margin.left - 8}
@@ -81,8 +79,7 @@ export default function HistoryChart({ title, kind, points, max, formatValue, fo
                                     textAnchor="end"
                                     dominantBaseline="middle"
                                     fontSize={11}
-                                    fill={text}
-                                    className="tabular-nums"
+                                    className="fill-zinc-500 tabular-nums dark:fill-zinc-400"
                                 >
                                     {formatValue(tick)}
                                 </text>
@@ -90,7 +87,14 @@ export default function HistoryChart({ title, kind, points, max, formatValue, fo
                         ))}
 
                         {[0, Math.floor((points.length - 1) / 2), points.length - 1].map((index) => (
-                            <text key={index} x={x(index)} y={height - 6} textAnchor="middle" fontSize={11} fill={text}>
+                            <text
+                                key={index}
+                                x={x(index)}
+                                y={height - 6}
+                                textAnchor="middle"
+                                fontSize={11}
+                                className="fill-zinc-500 dark:fill-zinc-400"
+                            >
                                 {formatTime(points[index].at)}
                             </text>
                         ))}
@@ -101,7 +105,9 @@ export default function HistoryChart({ title, kind, points, max, formatValue, fo
                                 x2={x(active!)}
                                 y1={margin.top}
                                 y2={margin.top + plotHeight}
-                                stroke={kind === 'line' ? text : 'transparent'}
+                                className={
+                                    kind === 'line' ? 'stroke-zinc-400 dark:stroke-zinc-500' : 'stroke-transparent'
+                                }
                                 strokeWidth={1}
                             />
                         )}
@@ -132,7 +138,7 @@ export default function HistoryChart({ title, kind, points, max, formatValue, fo
                                                 cy={y(points[index].value!)}
                                                 r={4}
                                                 fill={series}
-                                                stroke="#fff"
+                                                className="stroke-white dark:stroke-zinc-900"
                                                 strokeWidth={2}
                                             />
                                         ),
@@ -159,7 +165,7 @@ export default function HistoryChart({ title, kind, points, max, formatValue, fo
                                 dominantBaseline="middle"
                                 fontSize={11}
                                 fontWeight={600}
-                                fill="#27272a"
+                                className="fill-zinc-800 dark:fill-zinc-200"
                             >
                                 {formatValue(points[last].value!)}
                             </text>
@@ -169,13 +175,13 @@ export default function HistoryChart({ title, kind, points, max, formatValue, fo
 
                 {activePoint && (
                     <div
-                        className="pointer-events-none absolute top-0 flex -translate-x-1/2 flex-col rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs shadow-sm"
+                        className="pointer-events-none absolute top-0 flex -translate-x-1/2 flex-col rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs shadow-sm"
                         style={{ left: Math.min(Math.max(x(active!), 60), width - 60) }}
                     >
-                        <span className="font-semibold text-zinc-900">
+                        <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                             {activePoint.value === null ? 'No checks' : formatValue(activePoint.value)}
                         </span>
-                        <span className="text-zinc-500">{formatTime(activePoint.at)}</span>
+                        <span className="text-zinc-500 dark:text-zinc-400">{formatTime(activePoint.at)}</span>
                     </div>
                 )}
             </div>

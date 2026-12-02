@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import Logo from '@/components/Logo';
+import ThemeToggle from '@/components/ThemeToggle';
 import { Notice } from '@/components/ui';
 import type { User } from '@/types';
 
@@ -17,38 +18,43 @@ export default function AppLayout({ title, back, meta, actions, children }: Prop
     const { props, flash, url } = usePage<{ user: User | null }>();
 
     return (
-        <div className="min-h-screen bg-zinc-50 text-zinc-900">
+        <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
             <Head title={title} />
-            <header className="border-b border-zinc-200 bg-white">
+            <header className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
                 <nav className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-                    <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-4 sm:gap-6">
                         <Link
                             href="/monitors"
-                            className="flex rounded-md focus-visible:outline-2 focus-visible:outline-zinc-900"
+                            className="flex rounded-md focus-visible:outline-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100"
                         >
                             <Logo />
                         </Link>
                         <Link
                             href="/monitors"
                             aria-current={url.startsWith('/monitors') ? 'page' : undefined}
-                            className="rounded-sm text-sm text-zinc-600 transition-colors hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-zinc-900 aria-[current=page]:font-medium aria-[current=page]:text-zinc-900"
+                            className="hidden rounded-sm text-sm text-zinc-600 sm:inline dark:text-zinc-400 transition-colors hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 aria-[current=page]:font-medium aria-[current=page]:text-zinc-900 dark:aria-[current=page]:text-zinc-100"
                         >
                             Monitors
                         </Link>
                     </div>
-                    {props.user && (
-                        <div className="flex items-center gap-4 text-sm">
-                            <span className="hidden text-zinc-500 sm:inline">{props.user.email}</span>
-                            <Link
-                                href="/logout"
-                                method="delete"
-                                as="button"
-                                className="rounded-sm text-zinc-600 transition-colors hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-zinc-900"
-                            >
-                                Log out
-                            </Link>
-                        </div>
-                    )}
+                    <div className="flex items-center gap-3 text-sm sm:gap-4">
+                        <ThemeToggle />
+                        {props.user && (
+                            <>
+                                <span className="hidden text-zinc-500 dark:text-zinc-400 sm:inline">
+                                    {props.user.email}
+                                </span>
+                                <Link
+                                    href="/logout"
+                                    method="delete"
+                                    as="button"
+                                    className="rounded-sm whitespace-nowrap text-zinc-600 dark:text-zinc-400 transition-colors hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100"
+                                >
+                                    Log out
+                                </Link>
+                            </>
+                        )}
+                    </div>
                 </nav>
             </header>
 
@@ -59,7 +65,7 @@ export default function AppLayout({ title, back, meta, actions, children }: Prop
                     {back && (
                         <Link
                             href={back.href}
-                            className="self-start rounded-sm text-sm text-zinc-500 transition-colors hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-zinc-900"
+                            className="self-start rounded-sm text-sm text-zinc-500 dark:text-zinc-400 transition-colors hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100"
                         >
                             <span aria-hidden>←</span> {back.label}
                         </Link>
@@ -69,7 +75,7 @@ export default function AppLayout({ title, back, meta, actions, children }: Prop
                         {actions && <div className="flex items-center gap-2">{actions}</div>}
                     </div>
                     {meta && (
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-zinc-500">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-zinc-500 dark:text-zinc-400">
                             {meta}
                         </div>
                     )}

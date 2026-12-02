@@ -17,7 +17,7 @@ export default function MonitorForm({ action, method, cancelHref, monitor, submi
             action={action}
             method={method}
             onError={focusFirstError}
-            className="flex max-w-xl flex-col gap-5 rounded-xl border border-zinc-200 bg-white p-6 shadow-xs"
+            className="flex max-w-xl flex-col gap-5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-xs"
         >
             {({ errors, processing }) => (
                 <>
@@ -70,7 +70,7 @@ export default function MonitorForm({ action, method, cancelHref, monitor, submi
                             />
                         )}
                     </Field>
-                    <div className="flex items-center gap-2 border-t border-zinc-100 pt-5">
+                    <div className="flex items-center gap-2 border-t border-zinc-100 dark:border-zinc-800 pt-5">
                         <button type="submit" disabled={processing} aria-busy={processing} className={button()}>
                             {submitLabel}
                         </button>

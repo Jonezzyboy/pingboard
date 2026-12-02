@@ -11,8 +11,9 @@ export default function VerifyEmail({ email }: { email: string }) {
             title="Check your inbox"
             description={
                 <>
-                    We sent a verification link to <strong className="font-medium text-zinc-900">{email}</strong>. Open
-                    it to start adding monitors.
+                    We sent a verification link to{' '}
+                    <strong className="font-medium text-zinc-900 dark:text-zinc-100">{email}</strong>. Open it to start
+                    adding monitors.
                 </>
             }
             footer={
@@ -26,7 +27,7 @@ export default function VerifyEmail({ email }: { email: string }) {
         >
             <div className="flex flex-col gap-4">
                 {status && <Notice>{status}</Notice>}
-                <p className="text-sm text-zinc-600">
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">
                     Alerts only go to verified addresses. Can't find it? Check your spam folder or send a new link.
                 </p>
                 <Form action="/verify-email" method="post">

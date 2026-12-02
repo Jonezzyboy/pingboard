@@ -62,7 +62,7 @@ export default function Show({ monitor, history, incidents, filters }: Props) {
                         href={monitor.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="max-w-full truncate rounded-sm text-zinc-700 underline decoration-zinc-300 underline-offset-4 transition-colors hover:decoration-zinc-700 focus-visible:outline-2 focus-visible:outline-zinc-900"
+                        className="max-w-full truncate rounded-sm text-zinc-700 dark:text-zinc-300 underline decoration-zinc-300 dark:decoration-zinc-600 underline-offset-4 transition-colors hover:decoration-zinc-700 dark:hover:decoration-zinc-300 focus-visible:outline-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100"
                     >
                         {monitor.url}
                     </a>
@@ -78,7 +78,10 @@ export default function Show({ monitor, history, incidents, filters }: Props) {
                     <h2 id="history" className="font-medium">
                         History
                     </h2>
-                    <nav aria-label="Time range" className="flex gap-1 rounded-lg bg-zinc-200/60 p-1 text-sm">
+                    <nav
+                        aria-label="Time range"
+                        className="flex gap-1 rounded-lg bg-zinc-200/60 dark:bg-zinc-800 p-1 text-sm"
+                    >
                         {ranges.map((range) => (
                             <Link
                                 key={range.value}
@@ -88,7 +91,7 @@ export default function Show({ monitor, history, incidents, filters }: Props) {
                                 preserveScroll
                                 preserveState
                                 aria-current={filters.range === range.value ? 'true' : undefined}
-                                className="rounded-md px-3 py-1 text-zinc-600 transition-colors hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-zinc-900 aria-[current=true]:bg-white aria-[current=true]:font-medium aria-[current=true]:text-zinc-900 aria-[current=true]:shadow-xs"
+                                className="rounded-md px-3 py-1 text-zinc-600 dark:text-zinc-400 transition-colors hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 aria-[current=true]:bg-white dark:aria-[current=true]:bg-zinc-900 aria-[current=true]:font-medium aria-[current=true]:text-zinc-900 dark:aria-[current=true]:text-zinc-100 aria-[current=true]:shadow-xs"
                             >
                                 {range.label}
                             </Link>
@@ -118,19 +121,19 @@ export default function Show({ monitor, history, incidents, filters }: Props) {
                 </div>
 
                 <details className="group text-sm">
-                    <summary className="cursor-pointer self-start rounded-sm text-zinc-600 transition-colors select-none hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-zinc-900">
+                    <summary className="cursor-pointer self-start rounded-sm text-zinc-600 dark:text-zinc-400 transition-colors select-none hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100">
                         Show as table
                     </summary>
-                    <div className="mt-3 overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+                    <div className="mt-3 overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
                         <table className="w-full tabular-nums">
-                            <thead className="border-b border-zinc-200 bg-zinc-50 text-left text-xs text-zinc-500">
+                            <thead className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-left text-xs text-zinc-500 dark:text-zinc-400">
                                 <tr>
                                     <th className="px-4 py-2 font-medium">From</th>
                                     <th className="px-4 py-2 text-right font-medium">Average response time</th>
                                     <th className="px-4 py-2 text-right font-medium">Uptime</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-zinc-100">
+                            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                                 {history.map((point) => (
                                     <tr key={point.at}>
                                         <td className="px-4 py-1.5 whitespace-nowrap">{formatBucket(point.at)}</td>
@@ -155,11 +158,11 @@ export default function Show({ monitor, history, incidents, filters }: Props) {
                     Incidents
                 </h2>
                 {incidents.length === 0 ? (
-                    <p className="rounded-xl border border-zinc-200 bg-white px-4 py-6 text-center text-sm text-zinc-500">
+                    <p className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
                         No incidents in the last {ranges.find((range) => range.value === filters.range)?.label}.
                     </p>
                 ) : (
-                    <ul className="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white text-sm shadow-xs">
+                    <ul className="divide-y divide-zinc-200 dark:divide-zinc-800 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm shadow-xs">
                         {incidents.map((incident) => (
                             <IncidentRow key={incident.id} incident={incident} />
                         ))}
@@ -176,12 +179,19 @@ function IncidentRow({ incident }: { incident: Incident }) {
     return (
         <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
             <div className="flex items-center gap-2.5">
-                <span aria-hidden className={`size-2 rounded-full ${ongoing ? 'bg-red-500' : 'bg-zinc-300'}`} />
-                <span className={ongoing ? 'font-medium text-red-700' : 'text-zinc-800'}>
+                <span
+                    aria-hidden
+                    className={`size-2 rounded-full ${ongoing ? 'bg-red-500' : 'bg-zinc-300 dark:bg-zinc-600'}`}
+                />
+                <span
+                    className={
+                        ongoing ? 'font-medium text-red-700 dark:text-red-400' : 'text-zinc-800 dark:text-zinc-200'
+                    }
+                >
                     {`${ongoing ? 'Down' : 'Was down'} for ${duration(incident.started_at, incident.resolved_at)}`}
                 </span>
             </div>
-            <span className="text-zinc-500 tabular-nums">
+            <span className="text-zinc-500 dark:text-zinc-400 tabular-nums">
                 {dateTime(incident.started_at)}
                 {incident.resolved_at && ` – ${dateTime(incident.resolved_at)}`}
             </span>
