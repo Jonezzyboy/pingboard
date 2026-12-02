@@ -1,4 +1,5 @@
 use app::models::User;
+use laravel::http::client;
 use laravel::model::update;
 use laravel::testing::prelude::*;
 
@@ -64,6 +65,77 @@ async fn users_can_remove_their_webhook(app: Application) -> laravel::Result<()>
         .assert_redirect_to("/settings/notifications");
 
     assert_eq!(User::find_or_fail(user.id).await?.webhook_url, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_test_alert_is_sent_to_the_webhook(app: Application) -> laravel::Result<()> {
+    let mut user = User::factory().create().await?;
+    update!(user {
+        webhook_url: Some(SLACK.to_owned())
+    })
+    .await?;
+    let http = client::fake().with("hooks.slack.com/*", 200);
+
+    app.post("/settings/notifications/test")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/settings/notifications");
+
+    http.assert_sent_count(1);
+    http.assert_sent(|request| {
+        request.data()["text"]
+            .as_str()
+            .is_some_and(|text| text.contains("webhooks are working"))
+    });
+    assert!(User::find_or_fail(user.id).await?.webhook_last_sent_at.is_some());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_failed_test_explains_why(app: Application) -> laravel::Result<()> {
+    let mut user = User::factory().create().await?;
+    update!(user {
+        webhook_url: Some(SLACK.to_owned())
+    })
+    .await?;
+    let _http = client::fake().with("hooks.slack.com/*", 404);
+
+    app.post("/settings/notifications/test")
+        .acting_as(&user)
+        .await
+        .assert_invalid(&["test"]);
+
+    assert_eq!(
+        User::find_or_fail(user.id).await?.webhook_last_error.as_deref(),
+        Some("Returned 404")
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn test_alerts_are_rate_limited(app: Application) -> laravel::Result<()> {
+    let mut user = User::factory().create().await?;
+    update!(user {
+        webhook_url: Some(SLACK.to_owned())
+    })
+    .await?;
+    let _http = client::fake().with("hooks.slack.com/*", 200);
+
+    for _ in 0..3 {
+        app.post("/settings/notifications/test")
+            .acting_as(&user)
+            .await
+            .assert_redirect();
+    }
+
+    app.post("/settings/notifications/test")
+        .acting_as(&user)
+        .await
+        .assert_status(429);
 
     Ok(())
 }

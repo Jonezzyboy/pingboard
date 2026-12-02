@@ -26,6 +26,25 @@ cargo run -- schedule:work    # queues a check for every monitor each minute
 
 Open http://localhost:8000. Verification and alert emails land in Mailpit at http://localhost:8025.
 
+## Webhook alerts
+
+Under **Settings**, each account can add one webhook that fires whenever a monitor goes down or recovers, alongside the email alert.
+
+- A `hooks.slack.com` incoming webhook gets a Slack message.
+- Any other HTTPS endpoint gets JSON with `X-Pingboard-Event` and `X-Pingboard-Signature: sha256=<hex>`, the HMAC-SHA256 of the raw body keyed with the signing secret shown on the settings page:
+
+```json
+{
+    "event": "monitor.down",
+    "monitor": { "id": 3, "name": "Shop", "url": "https://shop.example.com" },
+    "cause": "Timed out after 10 seconds",
+    "occurred_at": "2026-12-02T12:03:00Z",
+    "dashboard_url": "https://pingboard.example.com/monitors/3"
+}
+```
+
+`event` is `monitor.down`, `monitor.up` or `test`, and `monitor` is `null` for a test. Failed deliveries retry three times over about six minutes, except 4xx rejections other than 408, 409 and 429. Webhooks must be public HTTPS addresses and never follow redirects.
+
 ## Tests
 
 ```shell

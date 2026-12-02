@@ -5,7 +5,7 @@ use laravel::routing::resource;
 
 use crate::http::handlers::{
     email_verifications, monitor_pauses, monitors, notification_settings, registrations, sessions, status_pages,
-    welcome,
+    webhook_tests, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -40,6 +40,9 @@ pub fn routes(route: &mut Router) {
             route.get("/settings/notifications", notification_settings::edit);
             route.put("/settings/notifications", notification_settings::update);
             route.delete("/settings/notifications", notification_settings::destroy);
+            route
+                .post("/settings/notifications/test", webhook_tests::store)
+                .middleware(Throttle::per_minute(3).bucket("webhook-test"));
         });
     });
 

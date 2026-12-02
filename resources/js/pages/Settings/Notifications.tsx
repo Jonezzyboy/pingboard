@@ -3,6 +3,7 @@ import { Form, Link } from '@inertiajs/react';
 import CopyButton from '@/components/CopyButton';
 import { button, Field, focusFirstError } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
+import { timeAgo } from '@/lib/format';
 
 interface Props {
     webhookUrl: string | null;
@@ -12,7 +13,7 @@ interface Props {
     lastError: string | null;
 }
 
-export default function Notifications({ webhookUrl, webhookSecret, isSlack }: Props) {
+export default function Notifications({ webhookUrl, webhookSecret, isSlack, lastSentAt, lastError }: Props) {
     return (
         <AppLayout title="Notifications">
             <section className="flex max-w-xl flex-col gap-5 rounded-xl border border-zinc-200 bg-white p-6 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
@@ -69,6 +70,28 @@ export default function Notifications({ webhookUrl, webhookSecret, isSlack }: Pr
                         </>
                     )}
                 </Form>
+
+                {webhookUrl && (
+                    <Form
+                        action="/settings/notifications/test"
+                        method="post"
+                        className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-5 dark:border-zinc-800"
+                    >
+                        {({ errors, processing }) => (
+                            <>
+                                <DeliveryStatus lastSentAt={lastSentAt} lastError={errors.test ?? lastError} />
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    aria-busy={processing}
+                                    className={button('secondary')}
+                                >
+                                    {processing ? 'Sending…' : 'Send test'}
+                                </button>
+                            </>
+                        )}
+                    </Form>
+                )}
             </section>
 
             {webhookUrl && !isSlack && (
@@ -93,5 +116,23 @@ export default function Notifications({ webhookUrl, webhookSecret, isSlack }: Pr
                 </section>
             )}
         </AppLayout>
+    );
+}
+
+function DeliveryStatus({ lastSentAt, lastError }: { lastSentAt: string | null; lastError: string | null }) {
+    const [dot, text] = lastError
+        ? ['bg-red-500', lastError.startsWith('The test') ? lastError : `Last delivery failed: ${lastError}`]
+        : lastSentAt
+          ? ['bg-emerald-500', `Last delivered ${timeAgo(lastSentAt)}`]
+          : ['bg-zinc-300 dark:bg-zinc-600', 'Nothing sent yet'];
+
+    return (
+        <p
+            role="status"
+            className={`flex min-w-0 items-center gap-2 text-sm ${lastError ? 'text-red-700 dark:text-red-400' : 'text-zinc-600 dark:text-zinc-400'}`}
+        >
+            <span aria-hidden className={`size-2 shrink-0 rounded-full ${dot}`} />
+            {text}
+        </p>
     );
 }

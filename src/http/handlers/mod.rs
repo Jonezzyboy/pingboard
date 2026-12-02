@@ -5,4 +5,5 @@ pub mod notification_settings;
 pub mod registrations;
 pub mod sessions;
 pub mod status_pages;
+pub mod webhook_tests;
 pub mod welcome;
