@@ -24,7 +24,7 @@ export default function AppLayout({ title, back, meta, actions, children }: Prop
                     <div className="flex items-center gap-6">
                         <Link
                             href="/monitors"
-                            className="rounded-md focus-visible:outline-2 focus-visible:outline-zinc-900"
+                            className="flex rounded-md focus-visible:outline-2 focus-visible:outline-zinc-900"
                         >
                             <Logo />
                         </Link>
