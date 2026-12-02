@@ -1,11 +1,15 @@
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::validation::invalid;
 use serde::Serialize;
 
 use crate::http::handlers::status_pages;
 use crate::jobs::CheckMonitor;
 use crate::models::{Check, HistoryRange, Incident, Monitor, MonitorPolicy, User};
+use crate::services::is_public_url;
+
+const MAX_MONITORS_PER_USER: u64 = 20;
 
 #[laravel::input(fills = Monitor)]
 #[validate(authenticated)]
@@ -16,6 +20,16 @@ pub struct MonitorForm {
     pub url: String,
     #[validate(required, min_value(100), max_value(599))]
     pub expected_status: i32,
+}
+
+impl MonitorForm {
+    fn ensure_public_url(&self) -> laravel::Result<()> {
+        if !is_public_url(&self.url) {
+            invalid!(url => "The URL must point to a public address.");
+        }
+
+        Ok(())
+    }
 }
 
 #[laravel::query]
@@ -51,6 +65,12 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(input): Valid<MonitorForm>,
 ) -> laravel::Result<Redirect> {
+    input.ensure_public_url()?;
+
+    if user.monitors().count().await? >= MAX_MONITORS_PER_USER {
+        invalid!(url => format!("You can monitor up to {MAX_MONITORS_PER_USER} sites."));
+    }
+
     let monitor = create!(Monitor { user: &user, ..input }).await?;
 
     CheckMonitor {
@@ -98,6 +118,7 @@ pub async fn update(
     Valid(input): Valid<MonitorForm>,
 ) -> laravel::Result<Redirect> {
     user.authorize(MonitorPolicy::manage, &monitor).await?;
+    input.ensure_public_url()?;
 
     update!(monitor { ..input }).await?;
 

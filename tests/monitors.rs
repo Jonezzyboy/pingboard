@@ -113,3 +113,42 @@ async fn other_users_monitors_are_not_found(app: Application) -> laravel::Result
 
     Ok(())
 }
+
+#[laravel::test]
+async fn monitors_cant_target_internal_addresses(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post("/monitors")
+        .acting_as(&user)
+        .form([
+            ("name", "Metadata"),
+            ("url", "http://169.254.169.254/latest/meta-data"),
+            ("expected_status", "200"),
+        ])
+        .await
+        .assert_invalid(&["url"]);
+
+    app.assert_database_empty("monitors").await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn users_can_only_have_twenty_monitors(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    Monitor::factory().count(20).for_(Monitor::user, &user).create().await?;
+
+    app.post("/monitors")
+        .acting_as(&user)
+        .form([
+            ("name", "One too many"),
+            ("url", "https://example.com"),
+            ("expected_status", "200"),
+        ])
+        .await
+        .assert_invalid(&["url"]);
+
+    assert_eq!(user.monitors().count().await?, 20);
+
+    Ok(())
+}
