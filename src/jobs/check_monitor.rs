@@ -1,13 +1,13 @@
 use std::time::Instant;
 
-use laravel::http::client;
+use laravel::container::Inject;
 use laravel::model::{create, update};
-use laravel::prelude::*;
 use laravel::queue::{self, Queueable, job};
 use laravel::stream::TryStreamExt;
 
 use crate::events::MonitorStatusChanged;
 use crate::models::{Incident, Monitor};
+use crate::services::UptimeClient;
 
 #[derive(Queueable)]
 pub struct CheckMonitor {
@@ -16,16 +16,12 @@ pub struct CheckMonitor {
 
 #[job(timeout = 30.seconds())]
 impl CheckMonitor {
-    pub async fn handle(self) -> laravel::Result<()> {
+    pub async fn handle(self, uptime: Inject<UptimeClient>) -> laravel::Result<()> {
         let mut monitor = self.monitor;
         let was_up = monitor.is_up;
 
         let started = Instant::now();
-        let status_code = client::get(&monitor.url)
-            .timeout(10.seconds())
-            .await
-            .ok()
-            .map(|response| i32::from(response.status().as_u16()));
+        let status_code = uptime.status(&monitor.url).await.map(i32::from);
         let latency_ms = i32::try_from(started.elapsed().as_millis()).unwrap_or(i32::MAX);
         let ok = status_code == Some(monitor.expected_status);
 
