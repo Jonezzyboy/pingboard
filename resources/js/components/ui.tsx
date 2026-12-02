@@ -1,7 +1,7 @@
 import { type ReactNode, useId } from 'react';
 
 const base =
-    'inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,scale] duration-150 ease-snappy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 motion-safe:active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50';
+    'inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,scale] duration-150 ease-snappy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 motion-safe:active:scale-[0.97] disabled:opacity-50';
 
 const variants = {
     primary: 'bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300',
