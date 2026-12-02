@@ -1,0 +1,14 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    {% if is_up %}
+        <h1>{{ monitor.name }} is back up</h1>
+        <p>{{ monitor.url }} is responding with the expected status again.</p>
+    {% else %}
+        <h1>{{ monitor.name }} is down</h1>
+        <p>{{ monitor.url }} did not respond with status {{ monitor.expected_status }}.</p>
+    {% endif %}
+
+    {{ mail.button("View monitor", url) }}
+{% endblock %}
