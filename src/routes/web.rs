@@ -3,7 +3,9 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{email_verifications, monitors, registrations, sessions, status_pages, welcome};
+use crate::http::handlers::{
+    email_verifications, monitor_pauses, monitors, registrations, sessions, status_pages, welcome,
+};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -31,6 +33,8 @@ pub fn routes(route: &mut Router) {
 
         route.middleware(RequireVerifiedEmail).group(|route| {
             resource!(monitors);
+            route.post("/monitors/{monitor}/pause", monitor_pauses::store);
+            route.delete("/monitors/{monitor}/pause", monitor_pauses::destroy);
         });
     });
 

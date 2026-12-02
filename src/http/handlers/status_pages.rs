@@ -7,6 +7,7 @@ use crate::models::{Monitor, User};
 struct PublicMonitor {
     name: String,
     is_up: Option<bool>,
+    paused: bool,
     checks_count: u64,
     ok_checks_count: u64,
 }
@@ -25,6 +26,7 @@ pub async fn show(user: User) -> laravel::Result<Page> {
             ok_checks_count: monitor.ok_checks.count(),
             name: monitor.name,
             is_up: monitor.is_up,
+            paused: monitor.paused,
         })
         .collect();
 

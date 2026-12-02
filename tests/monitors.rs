@@ -152,3 +152,39 @@ async fn users_can_only_have_twenty_monitors(app: Application) -> laravel::Resul
 
     Ok(())
 }
+
+#[laravel::test]
+async fn monitors_can_be_paused_and_resumed(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let monitor = Monitor::factory().for_(Monitor::user, &user).create().await?;
+    let queue = queue::fake();
+
+    app.post(format!("/monitors/{}/pause", monitor.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect();
+    assert!(Monitor::find_or_fail(monitor.id).await?.paused);
+
+    app.delete(format!("/monitors/{}/pause", monitor.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect();
+    assert!(!Monitor::find_or_fail(monitor.id).await?.paused);
+    queue.assert_pushed::<CheckMonitor>();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn users_cant_pause_someone_elses_monitor(app: Application) -> laravel::Result<()> {
+    let monitor = Monitor::factory().create().await?;
+
+    app.post(format!("/monitors/{}/pause", monitor.id))
+        .acting_as(&User::factory().create().await?)
+        .await
+        .assert_not_found();
+
+    assert!(!Monitor::find_or_fail(monitor.id).await?.paused);
+
+    Ok(())
+}

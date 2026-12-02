@@ -41,6 +41,14 @@ export default function Show({ monitor, history, incidents, filters }: Props) {
             back={{ href: '/monitors', label: 'Monitors' }}
             actions={
                 <>
+                    <Link
+                        href={`${href}/pause`}
+                        method={monitor.paused ? 'delete' : 'post'}
+                        as="button"
+                        className={button('secondary')}
+                    >
+                        {monitor.paused ? 'Resume' : 'Pause'}
+                    </Link>
                     <Link href={`${href}/edit`} className={button('secondary')}>
                         Edit
                     </Link>
@@ -57,7 +65,7 @@ export default function Show({ monitor, history, incidents, filters }: Props) {
             }
             meta={
                 <>
-                    <StatusBadge isUp={monitor.is_up} />
+                    <StatusBadge isUp={monitor.is_up} paused={monitor.paused} />
                     <a
                         href={monitor.url}
                         target="_blank"
@@ -68,7 +76,11 @@ export default function Show({ monitor, history, incidents, filters }: Props) {
                     </a>
                     <span>Expects {monitor.expected_status}</span>
                     <span>
-                        {monitor.last_checked_at ? `Checked ${timeAgo(monitor.last_checked_at)}` : 'Not checked yet'}
+                        {monitor.paused
+                            ? 'Checks and alerts are off'
+                            : monitor.last_checked_at
+                              ? `Checked ${timeAgo(monitor.last_checked_at)}`
+                              : 'Not checked yet'}
                     </span>
                 </>
             }

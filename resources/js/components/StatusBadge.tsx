@@ -16,7 +16,19 @@ const states = {
     },
 };
 
-export default function StatusBadge({ isUp }: { isUp: boolean | null }) {
+export default function StatusBadge({ isUp, paused = false }: { isUp: boolean | null; paused?: boolean }) {
+    if (paused) {
+        return (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 ring-1 ring-zinc-500/20 ring-inset dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-400/25">
+                <span aria-hidden className="flex h-2 gap-0.5">
+                    <span className="w-0.5 rounded-full bg-current" />
+                    <span className="w-0.5 rounded-full bg-current" />
+                </span>
+                Paused
+            </span>
+        );
+    }
+
     const state = states[isUp === null ? 'pending' : isUp ? 'up' : 'down'];
 
     return (

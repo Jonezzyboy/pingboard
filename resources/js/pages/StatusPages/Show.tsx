@@ -8,6 +8,7 @@ import { uptime } from '@/lib/format';
 interface PublicMonitor {
     name: string;
     is_up: boolean | null;
+    paused: boolean;
     checks_count: number;
     ok_checks_count: number;
 }
@@ -15,7 +16,8 @@ interface PublicMonitor {
 export default function Show({ owner, monitors }: { owner: string; monitors: PublicMonitor[] }) {
     usePoll(30_000);
 
-    const down = monitors.filter((monitor) => monitor.is_up === false).length;
+    const active = monitors.filter((monitor) => !monitor.paused);
+    const down = active.filter((monitor) => monitor.is_up === false).length;
     const summary =
         monitors.length === 0
             ? {
@@ -31,9 +33,9 @@ export default function Show({ owner, monitors }: { owner: string; monitors: Pub
                 }
               : {
                     text:
-                        down === monitors.length
+                        down === active.length
                             ? 'All systems are down'
-                            : `${down} of ${monitors.length} systems are down`,
+                            : `${down} of ${active.length} systems are down`,
                     tone: 'border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-300',
                     dot: 'bg-red-500',
                 };
@@ -61,7 +63,7 @@ export default function Show({ owner, monitors }: { owner: string; monitors: Pub
                                     <span className="text-zinc-500 dark:text-zinc-400 tabular-nums">
                                         {uptime(monitor.checks_count, monitor.ok_checks_count)} uptime
                                     </span>
-                                    <StatusBadge isUp={monitor.is_up} />
+                                    <StatusBadge isUp={monitor.is_up} paused={monitor.paused} />
                                 </div>
                             </li>
                         ))}

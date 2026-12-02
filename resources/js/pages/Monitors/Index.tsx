@@ -15,7 +15,7 @@ interface Props {
 export default function Index({ monitors, statusPageUrl }: Props) {
     usePoll(10_000);
 
-    const down = monitors.filter((monitor) => monitor.is_up === false).length;
+    const down = monitors.filter((monitor) => !monitor.paused && monitor.is_up === false).length;
     const addMonitor = (
         <Link href="/monitors/create" className={button()}>
             Add monitor
@@ -71,7 +71,7 @@ export default function Index({ monitors, statusPageUrl }: Props) {
                                     <span className="text-xs text-zinc-500 dark:text-zinc-400">uptime</span>
                                 </div>
                                 <div className="flex w-28 shrink-0 flex-col items-end gap-1">
-                                    <StatusBadge isUp={monitor.is_up} />
+                                    <StatusBadge isUp={monitor.is_up} paused={monitor.paused} />
                                     <span className="text-xs text-zinc-500 dark:text-zinc-400">
                                         {monitor.last_checked_at ? timeAgo(monitor.last_checked_at) : 'Not checked yet'}
                                     </span>
