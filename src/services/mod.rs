@@ -1,5 +1,7 @@
 mod mailpit;
+mod public_http;
 mod uptime_client;
 
 pub use mailpit::MailpitTransport;
-pub use uptime_client::{UptimeClient, is_public_ip, is_public_url};
+pub use public_http::{is_public_ip, is_public_url, public_client};
+pub use uptime_client::UptimeClient;
